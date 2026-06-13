@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keira's Everything Bagel</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: transparent;
+    }
+
+    /* Bagel sits above drawing canvas */
+    .bagel-layer {
+      position: fixed;
+      inset: 0;
+      background-image: url('bagel.png');
+      background-size: 130%;
+      background-position: center;
+      background-repeat: no-repeat;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Drawing canvas behind bagel */
+    #draw-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      cursor: crosshair;
+    }
+
+    .banana-btn {
+      position: absolute;
+      top: 68%;
+      left: 35%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 180px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .banana-btn img {
+      width: 100%;
+      display: block;
+      transition: opacity 0.1s;
+    }
+
+    .banana-btn .hover-img {
+      display: none;
+    }
+
+    .banana-btn:hover .default-img {
+      display: none;
+    }
+
+    .banana-btn:hover .hover-img {
+      display: block;
+    }
+
+    /* Video overlay */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .overlay video {
+      max-width: 90vw;
+      max-height: 90vh;
+      outline: none;
+    }
+
+    .overlay-close {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      font-size: 2rem;
+      color: white;
+      cursor: pointer;
+      background: none;
+      border: none;
+      line-height: 1;
+    }
+
+    /* Dog button */
+    .dog-btn {
+      position: absolute;
+      top: 45%;
+      left: 55%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 200px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .dog-btn img {
+      width: 100%;
+      display: block;
+    }
+
+    .dog-btn .hover-img { display: none; }
+    .dog-btn:hover .default-img { display: none; }
+    .dog-btn:hover .hover-img { display: block; }
+
+    /* K button */
+    .k-btn {
+      position: absolute;
+      top: 22%;
+      left: 48%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 120px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .k-btn img { width: 100%; display: block; }
+    .k-btn .hover-img { display: none; }
+    .k-btn:hover .default-img { display: none; }
+    .k-btn:hover .hover-img { display: block; }
+
+    /* 1975 button */
+    .band-btn {
+      position: absolute;
+      top: 69%;
+      left: 60%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 160px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .band-btn img { width: 100%; display: block; }
+    .band-btn .hover-img { display: none; }
+    .band-btn:hover .default-img { display: none; }
+    .band-btn:hover .hover-img { display: block; }
+
+    /* Paint button */
+    .paint-btn {
+      position: absolute;
+      top: 35%;
+      left: 37%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 130px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .paint-btn img { width: 100%; display: block; }
+    .paint-btn .hover-img { display: none; }
+    .paint-btn:hover .default-img { display: none; }
+    .paint-btn:hover .hover-img { display: block; }
+
+    /* Camera button */
+    .camera-btn {
+      position: absolute;
+      top: 48%;
+      left: 70%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: default;
+    }
+
+    .camera-btn img.camera-body {
+      width: 100%;
+      display: block;
+      position: relative;
+      z-index: 2;
+    }
+
+    .camera-screen {
+      position: absolute;
+      top: 36.5%;
+      left: 13.9%;
+      width: 40.7%;
+      height: 46.1%;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .camera-screen img {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+    }
+
+    .camera-screen img.active {
+      opacity: 1;
+    }
+
+    /* Paint image overlay */
+    .paint-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .paint-overlay.active {
+      display: flex;
+    }
+
+    .paint-overlay img {
+      max-width: 90vw;
+      max-height: 90vh;
+    }
+
+    .paint-overlay-close {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      font-size: 2rem;
+      color: white;
+      cursor: pointer;
+      background: none;
+      border: none;
+      line-height: 1;
+    }
+
+    /* Passport button */
+    .passport-btn {
+      position: absolute;
+      top: 68%;
+      left: 48%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 170px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .passport-btn img { width: 100%; display: block; }
+    .passport-btn .hover-img { display: none; }
+    .passport-btn:hover .default-img { display: none; }
+    .passport-btn:hover .hover-img { display: block; }
+
+    /* Folder button */
+    .folder-btn {
+      position: absolute;
+      top: 25%;
+      left: 65%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 148px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .folder-btn img { width: 100%; display: block; }
+    .folder-btn .default-img { width: 85%; margin: 0 auto; }
+    .folder-btn .hover-img { display: none; }
+    .folder-btn:hover .default-img { display: none; }
+    .folder-btn:hover .hover-img { display: block; }
+
+    /* Dog overlay */
+    .dog-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      cursor: pointer;
+    }
+
+    .dog-overlay.active {
+      display: block;
+    }
+
+    .dog-overlay-close {
+      display: none;
+      position: fixed;
+      top: 20px;
+      right: 30px;
+      font-size: 2rem;
+      color: black;
+      cursor: pointer;
+      background: none;
+      border: none;
+      line-height: 1;
+      z-index: 102;
+    }
+
+    .floating-dog {
+      position: absolute;
+      animation: float var(--dur) ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes float {
+      from { transform: translate(0, 0) rotate(var(--rot-start)); }
+      to   { transform: translate(var(--dx), var(--dy)) rotate(var(--rot-end)); }
+    }
+
+    /* Ctrl button */
+    .ctrl-btn {
+      position: absolute;
+      top: 48%;
+      left: 30%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 120px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .ctrl-btn img { width: 100%; display: block; }
+
+    /* Affirmation popup — Windows 98 style */
+    .affirmation-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      box-shadow: 2px 2px 0 #000, inset 1px 1px 0 #dfdfdf;
+      padding: 0;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      min-width: 320px;
+      max-width: 420px;
+      font-family: 'Arial', sans-serif;
+    }
+
+    .affirmation-popup.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .affirmation-titlebar {
+      background: linear-gradient(to right, #000080, #1084d0);
+      color: white;
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 3px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    .affirmation-titlebar-btns {
+      display: flex;
+      gap: 2px;
+    }
+
+    .affirmation-titlebar-btns span {
+      display: inline-block;
+      width: 16px;
+      height: 14px;
+      background: #c0c0c0;
+      border-top: 1px solid #fff;
+      border-left: 1px solid #fff;
+      border-right: 1px solid #808080;
+      border-bottom: 1px solid #808080;
+      font-size: 0.65rem;
+      color: black;
+      text-align: center;
+      line-height: 13px;
+      cursor: pointer;
+      font-family: Arial, sans-serif;
+    }
+
+    .affirmation-body {
+      padding: 12px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .affirmation-body img {
+      max-width: 100%;
+      max-height: 60vh;
+      display: block;
+      border: 2px inset #808080;
+    }
+
+    .affirmation-ok {
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      padding: 3px 24px;
+      font-size: 0.8rem;
+      font-family: Arial, sans-serif;
+      cursor: pointer;
+      min-width: 75px;
+    }
+
+    /* MS Paint toolbar window */
+    .win-paint-window {
+      position: fixed;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      box-shadow: 2px 2px 0 #000;
+      z-index: 200;
+      display: none;
+      font-family: Arial, sans-serif;
+      font-size: 0.75rem;
+      user-select: none;
+    }
+    .win-paint-window.active { display: block; }
+
+    .paint-tools-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border-bottom: 1px solid #808080;
+    }
+
+    .paint-tool-btn {
+      width: 30px; height: 28px;
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .paint-tool-btn.selected {
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      background: #b8b8b8;
+    }
+
+    .paint-vdivider { width: 2px; height: 26px; background: #808080; margin: 0 4px; border-left: 1px solid #fff; }
+
+    .paint-sizes {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      padding: 0 6px;
+    }
+    .size-dot { display: block; background: #000; border-radius: 50%; cursor: pointer; }
+    .size-sm { width: 3px; height: 3px; }
+    .size-md { width: 7px; height: 7px; }
+    .size-lg { width: 13px; height: 13px; }
+    .size-dot.sel { background: #0000aa; }
+
+    .paint-color-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-top: 1px solid #808080;
+      border-bottom: 1px solid #808080;
+    }
+    .paint-current-swatch {
+      width: 22px; height: 22px;
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+    }
+    .paint-palette { display: grid; grid-template-columns: repeat(14, 16px); gap: 1px; }
+    .paint-swatch {
+      width: 16px; height: 16px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .paint-swatch:hover { border: 1px solid #000; }
+    .paint-swatch.sel { border: 2px solid #fff; outline: 1px solid #000; }
+
+    .paint-footer-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 8px;
+    }
+    .paint-footer-row button {
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      padding: 2px 16px;
+      cursor: pointer;
+      font-family: Arial, sans-serif;
+      font-size: 0.75rem;
+      min-width: 60px;
+    }
+    .paint-footer-row button:active {
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+    }
+
+    body.paint-mode { cursor: crosshair !important; }
+    body.paint-mode button:not(.paint-tool-btn):not(.paint-footer-row button) { pointer-events: none; }
+
+    /* Windows error dialog */
+    .win-error-box {
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      box-shadow: 2px 2px 0 #000, inset 1px 1px 0 #dfdfdf;
+      min-width: 340px;
+      max-width: 420px;
+      font-family: Arial, sans-serif;
+    }
+
+    .win-error-titlebar {
+      background: linear-gradient(to right, #808080, #a0a0a0);
+      color: white;
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 3px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    .win-error-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 16px 10px;
+    }
+
+    .win-error-icon {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      background: red;
+      border-radius: 50%;
+      color: white;
+      font-size: 1.2rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #800000;
+    }
+
+    .win-error-msg {
+      font-size: 0.82rem;
+      color: #000;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .win-error-footer {
+      display: flex;
+      justify-content: center;
+      padding: 8px 16px 14px;
+    }
+
+    .affirmation-ok:active {
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+
+    /* Sparkle */
+    .sparkle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 1.4rem;
+      z-index: 300;
+      animation: sparkle-fly 0.9s ease-out forwards;
+    }
+
+    @keyframes sparkle-fly {
+      0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.3); }
+    }
+
+    /* Tarot button */
+    .tarot-btn {
+      position: absolute;
+      top: 33%;
+      left: 57%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: 130px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .tarot-btn img {
+      width: 100%;
+      display: block;
+      border-radius: 6px;
+      transition: box-shadow 0.1s;
+    }
+
+    .tarot-btn.glow img {
+      animation: glowpulse 0.7s ease-out forwards;
+    }
+
+    @keyframes glowpulse {
+      0%   { box-shadow: 0 0 8px 4px #ffe066, 0 0 20px 8px #ff99cc; }
+      50%  { box-shadow: 0 0 28px 12px #ffe066, 0 0 52px 22px #ff99cc; }
+      100% { box-shadow: 0 0 8px 4px #ffe066, 0 0 20px 8px #ff99cc; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Drawing canvas (behind bagel) -->
+  <canvas id="draw-canvas"></canvas>
+
+  <!-- Bagel layer (above canvas, below buttons) -->
+  <div class="bagel-layer"></div>
+
+  <!-- Digital Familiar -->
+  <canvas id="familiar-canvas" style="position:fixed; pointer-events:none; z-index:50; image-rendering:pixelated; image-rendering:crisp-edges;"></canvas>
+  <div id="familiar-speech" style="position:fixed; background:white; border:3px solid #ff69b4; border-radius:10px 10px 10px 2px; padding:6px 10px; font-family:'Comic Sans MS',cursive; font-size:0.78rem; pointer-events:none; z-index:51; display:none; max-width:160px; line-height:1.3;"></div>
+
+  <button class="banana-btn" onclick="openVideo()">
+    <img class="default-img" src="TD Videos.png" alt="TD Videos">
+    <img class="hover-img" src="TD Videos Once clicked.png" alt="TD Videos hover">
+  </button>
+
+  <!-- Camera button with slideshow -->
+  <div class="camera-btn">
+    <div class="camera-screen" id="camera-screen"></div>
+    <img class="camera-body" src="Camera.png" alt="Camera">
+  </div>
+
+  <!-- Paint button -->
+  <button class="paint-btn" onclick="openPaint()">
+    <img class="default-img" src="Photoshop.png" alt="Paint">
+    <img class="hover-img" src="Paint_1990.png" alt="Paint hover">
+  </button>
+
+  <!-- MS Paint toolbar -->
+  <div class="win-paint-window" id="paint-toolbar" style="top:18%; left:calc(50% - 520px);">
+    <div class="win-error-titlebar">
+      <span>Tools</span>
+      <div class="affirmation-titlebar-btns"><span onclick="closePaint()">✕</span></div>
+    </div>
+    <div class="paint-tools-row">
+      <button class="paint-tool-btn selected" id="tool-pencil" onclick="setTool('pencil')" title="Pencil">✏</button>
+      <button class="paint-tool-btn" id="tool-eraser" onclick="setTool('eraser')" title="Eraser">▢</button>
+      <div class="paint-vdivider"></div>
+      <div class="paint-sizes">
+        <span class="size-dot size-sm sel" id="sz-2" onclick="setBrushSize(2,this)"></span>
+        <span class="size-dot size-md" id="sz-6" onclick="setBrushSize(6,this)"></span>
+        <span class="size-dot size-lg" id="sz-14" onclick="setBrushSize(14,this)"></span>
+      </div>
+    </div>
+    <div class="paint-color-row">
+      <div class="paint-current-swatch" id="current-swatch" style="background:#000"></div>
+      <div class="paint-palette" id="paint-palette"></div>
+    </div>
+    <div class="paint-footer-row">
+      <button onclick="clearDrawing()">Clear</button>
+      <button onclick="fakeSave()">Save</button>
+      <button onclick="closePaint()">Done</button>
+    </div>
+  </div>
+
+  <!-- MS Paint canvas window -->
+  <div class="win-paint-window" id="paint-canvas-window" style="top:18%; left:calc(50% - 80px);">
+    <div class="win-error-titlebar">
+      <span>Create a Masterpiece!</span>
+      <div class="affirmation-titlebar-btns"><span onclick="closePaint()">✕</span></div>
+    </div>
+    <div style="background:#808080; padding:4px;">
+      <canvas id="paint-popup-canvas" width="420" height="340"
+        style="display:block; background:white; cursor:crosshair; border:2px inset #808080;">
+      </canvas>
+    </div>
+  </div>
+
+  <!-- Folder button -->
+  <button class="folder-btn" onclick="openFolderPopups()">
+    <img class="default-img" src="Folder.png" alt="Folder">
+    <img class="hover-img" src="Folder 2.png" alt="Folder hover">
+  </button>
+
+  <!-- Passport button -->
+  <button class="passport-btn" onclick="window.open('https://earth.google.com/web/', '_blank')">
+    <img class="default-img" src="UK passport.png" alt="British Passport">
+    <img class="hover-img" src="NZ passport.png" alt="NZ Passport">
+  </button>
+
+  <!-- 1975 button -->
+  <button class="band-btn" onclick="window.open('https://editor.p5js.org/k31r0/sketches/iIr7qm4a2', '_blank')">
+    <img class="default-img" src="First 1975 logo.png" alt="The 1975">
+    <img class="hover-img" src="Most recent 1975.png" alt="The 1975 hover">
+  </button>
+
+  <!-- K button -->
+  <button class="k-btn" onclick="openKPopup()">
+    <img class="default-img" src="21a0c2d7-d2d3-46e1-93c3-a2fe371cf2d9.png" alt="K">
+    <img class="hover-img" src="green-alphabet-letter-k.png" alt="K hover">
+  </button>
+
+
+  <!-- Ctrl button -->
+  <button class="ctrl-btn" id="ctrl-btn" onclick="ctrlClick(event)">
+    <img src="Control Button.png" alt="Ctrl">
+  </button>
+
+  <!-- Affirmation popup -->
+  <div class="affirmation-popup" id="affirmation-popup">
+    <div class="affirmation-titlebar">
+      <span>New Message!</span>
+      <div class="affirmation-titlebar-btns">
+        <span onclick="document.getElementById('affirmation-popup').classList.remove('show')">✕</span>
+      </div>
+    </div>
+    <div class="affirmation-body">
+      <img id="affirmation-text" alt="affirmation">
+      <button class="affirmation-ok" onclick="document.getElementById('affirmation-popup').classList.remove('show')">OK</button>
+    </div>
+  </div>
+
+  <!-- Tarot button -->
+  <button class="tarot-btn" id="tarot-btn" onclick="openTarot()">
+    <img src="meme.png" alt="Tarot">
+  </button>
+
+  <!-- I love my mum -->
+  <img src="I love my mum.png" alt="I love my mum" style="position:absolute; top:52%; left:38%; transform:translate(-50%,-50%); width:130px; z-index:3;">
+
+  <!-- Dog button -->
+  <button class="dog-btn" onclick="openDogs()">
+    <img class="default-img" src="Murphy 1.png" alt="Murphy">
+    <img class="hover-img" src="Murphy 2.png" alt="Murphy hover">
+  </button>
+
+  <!-- Dog overlay -->
+  <div class="dog-overlay" id="dog-overlay" onclick="addDog(event)"></div>
+  <button class="dog-overlay-close" id="dog-close" onclick="closeDogs()">✕</button>
+
+  <div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+    <button class="overlay-close" onclick="closeVideo()">✕</button>
+    <video id="vid" controls>
+      <source src="Project 3 - TouchDesigner - Keira Lundy.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <script>
+    // Camera slideshow
+    const cameraPhotos = [
+      'Photo 1.png','Photo 2.png','Photo 3.png','Photo 4.png','Photo 5.png',
+      'photo 6.png','photo 7.png','photo 8.png','photo 9.png','Photo 10.png',
+      'photo 11.png','photo 12.png','photo 13.png','photo 14.png',
+      'Japan 1.png','Japan 3.png',
+      'Photos of Viet 1.png','Viet 3.png','Viet 4.png','Viet 6.png','Viet 14.png'
+    ];
+
+    const screen = document.getElementById('camera-screen');
+    const slideImgs = cameraPhotos.map(src => {
+      const img = document.createElement('img');
+      img.src = src;
+      screen.appendChild(img);
+      return img;
+    });
+
+    let currentSlide = 0;
+    slideImgs[0].classList.add('active');
+
+    setInterval(() => {
+      slideImgs[currentSlide].classList.remove('active');
+      currentSlide = (currentSlide + 1) % slideImgs.length;
+      slideImgs[currentSlide].classList.add('active');
+    }, 4000);
+
+    const dogImgs = ['Murphy3.png', 'Murphy 4.png', 'Murphy 5.png', 'Murphy 6.png', 'Murphy7.png', 'Murphy8.png', 'Murphy 9.png'];
+
+    function openDogs() {
+      const overlay = document.getElementById('dog-overlay');
+      const closeBtn = document.getElementById('dog-close');
+      overlay.classList.add('active');
+      closeBtn.style.display = 'block';
+      addDog();
+    }
+
+    function addDog(e) {
+      const overlay = document.getElementById('dog-overlay');
+      const img = document.createElement('img');
+      img.src = dogImgs[Math.floor(Math.random() * dogImgs.length)];
+      const size = 100 + Math.random() * 180;
+      const x = Math.random() * (window.innerWidth - size);
+      const y = Math.random() * (window.innerHeight - size);
+      const dur = (3 + Math.random() * 4).toFixed(1) + 's';
+      const dx = (Math.random() * 40 - 20).toFixed(1) + 'px';
+      const dy = (Math.random() * 40 - 20).toFixed(1) + 'px';
+      const rotStart = (Math.random() * 30 - 15).toFixed(1) + 'deg';
+      const rotEnd = (Math.random() * 30 - 15).toFixed(1) + 'deg';
+
+      img.className = 'floating-dog';
+      img.style.cssText = `
+        left: ${x}px; top: ${y}px; width: ${size}px;
+        --dur: ${dur}; --dx: ${dx}; --dy: ${dy};
+        --rot-start: ${rotStart}; --rot-end: ${rotEnd};
+        animation-delay: -${(Math.random() * 3).toFixed(1)}s;
+      `;
+      overlay.appendChild(img);
+    }
+
+    function closeDogs() {
+      const overlay = document.getElementById('dog-overlay');
+      const closeBtn = document.getElementById('dog-close');
+      overlay.classList.remove('active');
+      closeBtn.style.display = 'none';
+      overlay.querySelectorAll('.floating-dog').forEach(el => el.remove());
+    }
+
+    function openVideo() {
+      const overlay = document.getElementById('overlay');
+      const vid = document.getElementById('vid');
+      overlay.classList.add('active');
+      vid.play();
+    }
+
+    function closeVideo() {
+      const overlay = document.getElementById('overlay');
+      const vid = document.getElementById('vid');
+      overlay.classList.remove('active');
+      vid.pause();
+      vid.currentTime = 0;
+    }
+
+    const affirmations = [
+      'Af 1.jpg','Af 2.jpg','Af 3.jpg','Af 4.jpg','Af 5.jpg','Af 6.jpg','Af 7.jpg'
+    ];
+
+    function ctrlClick(e) {
+      // Sparkles
+      const sparkleChars = ['✦','✧','✨','★','✦','✧','✨'];
+
+      function spawnBatch() {
+        for (let i = 0; i < 12; i++) {
+          const el = document.createElement('span');
+          el.className = 'sparkle';
+          el.textContent = sparkleChars[Math.floor(Math.random() * sparkleChars.length)];
+          const x = Math.random() * window.innerWidth;
+          const y = Math.random() * window.innerHeight;
+          const sx = (Math.random() * 40 - 20) + 'px';
+          const sy = (Math.random() * 40 - 20) + 'px';
+          el.style.cssText = `left:${x}px; top:${y}px; --sx:${sx}; --sy:${sy}; animation-delay:${Math.random()*0.3}s; color: hsl(${310 + Math.random()*40}, 100%, ${60 + Math.random()*20}%);`;
+          document.body.appendChild(el);
+          el.addEventListener('animationend', () => el.remove());
+        }
+      }
+
+      spawnBatch();
+      const sparkleInterval = setInterval(spawnBatch, 300);
+      setTimeout(() => clearInterval(sparkleInterval), 10000);
+      if (window.familiarStartle) window.familiarStartle();
+
+      // Affirmation
+      const popup = document.getElementById('affirmation-popup');
+      const text = document.getElementById('affirmation-text');
+      text.src = affirmations[Math.floor(Math.random() * affirmations.length)];
+      popup.classList.remove('show');
+      void popup.offsetWidth;
+      popup.classList.add('show');
+      setTimeout(() => popup.classList.remove('show'), 8000);
+    }
+
+    function openTarot() {
+      const btn = document.getElementById('tarot-btn');
+      btn.classList.remove('glow');
+      void btn.offsetWidth; // reflow to restart animation
+      btn.classList.add('glow');
+      btn.addEventListener('animationend', () => btn.classList.remove('glow'), { once: true });
+      window.open('https://randomtarotcard.com/', '_blank');
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target === document.getElementById('overlay')) {
+        closeVideo();
+      }
+    }
+
+    // ============ DRAGGABLE ============
+    function makeDraggable(el) {
+      const handle = el.firstElementChild;
+      handle.style.cursor = 'move';
+      let ox, oy;
+      handle.addEventListener('mousedown', e => {
+        e.preventDefault();
+        const r = el.getBoundingClientRect();
+        ox = e.clientX - r.left;
+        oy = e.clientY - r.top;
+        const move = e => {
+          el.style.left = (e.clientX - ox) + 'px';
+          el.style.top = (e.clientY - oy) + 'px';
+          el.style.transform = 'none';
+        };
+        const up = () => {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      });
+    }
+
+    // ============ K POPUP ============
+    function openKPopup() {
+      const div = document.createElement('div');
+      const cx = Math.round(window.innerWidth / 2 - 170);
+      const cy = Math.round(window.innerHeight / 2 - 120);
+      div.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;z-index:300;background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080;box-shadow:2px 2px 0 #000;width:360px;font-family:Arial,sans-serif;`;
+      div.innerHTML = `
+        <div style="background:linear-gradient(to right,#808080,#a0a0a0);color:white;font-size:0.75rem;font-weight:bold;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;user-select:none;">
+          <span>Error</span>
+          <span class="kp-x" style="display:inline-block;width:16px;height:14px;background:#c0c0c0;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #808080;border-bottom:1px solid #808080;font-size:0.65rem;color:black;text-align:center;line-height:13px;cursor:pointer;">✕</span>
+        </div>
+        <div style="padding:14px 16px 10px;display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:32px;height:32px;min-width:32px;background:red;border-radius:50%;color:white;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:1rem;border:2px solid #800000;flex-shrink:0;">✕</div>
+          <p style="font-size:0.82rem;color:#000;line-height:1.5;margin:0;">My brain feels like it has 1000 tabs open and none of them are useful or even loading properly</p>
+        </div>
+        <div style="display:flex;justify-content:center;padding:6px 16px 14px;">
+          <button class="kp-ok" style="background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080;padding:3px 24px;font-size:0.8rem;font-family:Arial,sans-serif;cursor:pointer;min-width:75px;">OK</button>
+        </div>`;
+      const close = () => div.remove();
+      div.querySelector('.kp-x').addEventListener('click', close);
+      div.querySelector('.kp-ok').addEventListener('click', close);
+      makeDraggable(div);
+      document.body.appendChild(div);
+    }
+
+    // ============ FOLDER ERROR POPUPS ============
+    function buildWinPopup({ title, type, msg, x, y, z, onClose }) {
+      const div = document.createElement('div');
+      const iconHTML = type === 'error'
+        ? `<div style="width:32px;height:32px;min-width:32px;background:red;border-radius:50%;color:white;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:1rem;border:2px solid #800000;flex-shrink:0;">✕</div>`
+        : type === 'warning'
+        ? `<div style="font-size:2rem;line-height:1;flex-shrink:0;color:#e6b800;">⚠</div>`
+        : `<div style="width:32px;height:32px;min-width:32px;background:#000099;border-radius:50%;color:white;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:1.1rem;border:2px solid #000066;font-family:serif;flex-shrink:0;">i</div>`;
+
+      div.style.cssText = `position:fixed;left:${x}px;top:${y}px;z-index:${z};background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080;box-shadow:2px 2px 0 #000;width:340px;font-family:Arial,sans-serif;`;
+
+      div.innerHTML = `
+        <div style="background:linear-gradient(to right,#000080,#1084d0);color:white;font-size:0.75rem;font-weight:bold;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;user-select:none;">
+          <span>${title}</span>
+          <span class="fp-x" style="display:inline-block;width:16px;height:14px;background:#c0c0c0;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #808080;border-bottom:1px solid #808080;font-size:0.65rem;color:black;text-align:center;line-height:13px;cursor:pointer;">✕</span>
+        </div>
+        <div style="padding:18px 16px 10px;display:flex;align-items:center;gap:14px;">
+          ${iconHTML}
+          <p style="font-size:0.82rem;color:#000;line-height:1.5;margin:0;">${msg}</p>
+        </div>
+        <div style="display:flex;justify-content:center;padding:6px 16px 14px;">
+          <button class="fp-ok" style="background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080;padding:3px 24px;font-size:0.8rem;font-family:Arial,sans-serif;cursor:pointer;min-width:75px;">OK</button>
+        </div>`;
+
+      div.querySelector('.fp-x').addEventListener('click', onClose);
+      div.querySelector('.fp-ok').addEventListener('click', onClose);
+      makeDraggable(div);
+      return div;
+    }
+
+    function openFolderPopups() {
+      const cx = Math.round(window.innerWidth / 2 - 170);
+      const cy = Math.round(window.innerHeight / 2 - 100);
+
+      const sequence = [
+        { title: 'Critical Error',  type: 'error',     msg: "help I've lost myself to the internet" },
+        { title: 'Critical Error',  type: 'error',     msg: "the internet stole my ideas" },
+        { title: 'Critical Error',  type: 'error',     msg: "the internet me is not the real me" },
+        { title: 'Critical Error',  type: 'error',     msg: "how am I supposed to show who I am in square boxes" },
+        { title: 'Warning',         type: 'warning',   msg: "The Internet is becoming increasingly less personable" },
+        { title: 'Important',       type: 'important', msg: "we need to make new ways for our online spaces to reflect who we truly are" },
+        { title: 'Important',       type: 'important', msg: "make the internet fun again" },
+      ];
+
+      const allPopups = [];
+
+      function showNext(index) {
+        if (index >= sequence.length) {
+          // All shown — close everything
+          allPopups.forEach(p => p.remove());
+          allPopups.length = 0;
+          return;
+        }
+        const item = sequence[index];
+        const popup = buildWinPopup({
+          ...item,
+          x: cx + index * 28,
+          y: cy + index * 28,
+          z: 300 + index,
+          onClose: () => showNext(index + 1)
+        });
+        allPopups.push(popup);
+        document.body.appendChild(popup);
+      }
+
+      showNext(0);
+    }
+
+    function fakeSave() {
+      closePaint();
+      const msgs = [
+        "Your art has been archived for future historians.",
+        "Your painting is now displayed in The London Museum.",
+        "This piece just sold for 1 million dollars.",
+        "This is now joining a special collection at The MET.",
+        "A famous art dealer has just bid for this piece."
+      ];
+      const msg = msgs[Math.floor(Math.random() * msgs.length)];
+      const div = document.createElement('div');
+      const cx = Math.round(window.innerWidth / 2 - 170);
+      const cy = Math.round(window.innerHeight / 2 - 80);
+      div.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;z-index:400;background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080;box-shadow:2px 2px 0 #000;width:340px;font-family:Arial,sans-serif;`;
+      div.innerHTML = `
+        <div style="background:linear-gradient(to right,#000080,#1084d0);color:white;font-size:0.75rem;font-weight:bold;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;user-select:none;">
+          <span>Save Complete</span>
+          <span class="sv-x" style="display:inline-block;width:16px;height:14px;background:#c0c0c0;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #808080;border-bottom:1px solid #808080;font-size:0.65rem;color:black;text-align:center;line-height:13px;cursor:pointer;">✕</span>
+        </div>
+        <div style="padding:18px 16px 10px;display:flex;align-items:center;gap:14px;">
+          <div style="width:32px;height:32px;min-width:32px;background:#006600;border-radius:50%;color:white;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:1.1rem;border:2px solid #004400;flex-shrink:0;">✓</div>
+          <p style="font-size:0.82rem;color:#000;line-height:1.5;margin:0;">${msg}</p>
+        </div>
+        <div style="display:flex;justify-content:center;padding:6px 16px 14px;">
+          <button class="sv-ok" style="background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080;padding:3px 24px;font-size:0.8rem;font-family:Arial,sans-serif;cursor:pointer;min-width:75px;">OK</button>
+        </div>`;
+      const close = () => div.remove();
+      div.querySelector('.sv-x').addEventListener('click', close);
+      div.querySelector('.sv-ok').addEventListener('click', close);
+      makeDraggable(div);
+      document.body.appendChild(div);
+    }
+
+    // Make static popups draggable
+    window.addEventListener('load', () => {
+      makeDraggable(document.getElementById('affirmation-popup'));
+      makeDraggable(document.getElementById('paint-toolbar'));
+      makeDraggable(document.getElementById('paint-canvas-window'));
+    });
+
+    // ============ PAINT ============
+    (function() {
+      const dc = document.getElementById('paint-popup-canvas');
+      const dctx = dc.getContext('2d');
+
+      // Build color palette
+      const colors = [
+        '#000000','#808080','#800000','#808000','#008000','#008080','#000080','#800080',
+        '#c0c0c0','#ffffff','#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff',
+        '#ff8040','#804000','#408080','#0080ff','#8040ff','#ff0080','#ffb900','#ff69b4',
+        '#d4a0a0','#a0d4a0','#a0a0d4','#ffd4a0','#d4a0d4','#a0d4d4','#604020','#206040'
+      ];
+      const palette = document.getElementById('paint-palette');
+      colors.forEach(c => {
+        const sw = document.createElement('div');
+        sw.className = 'paint-swatch';
+        sw.style.background = c;
+        if (c === '#000000') sw.classList.add('sel');
+        sw.onclick = () => {
+          document.querySelectorAll('.paint-swatch').forEach(s => s.classList.remove('sel'));
+          sw.classList.add('sel');
+          setColor(c);
+        };
+        palette.appendChild(sw);
+      });
+
+      let tool = 'pencil';
+      let brushSize = 2;
+      let color = '#000000';
+      let painting = false;
+      let lastX = 0, lastY = 0;
+
+      window.setTool = function(t) {
+        tool = t;
+        document.getElementById('tool-pencil').classList.toggle('selected', t === 'pencil');
+        document.getElementById('tool-eraser').classList.toggle('selected', t === 'eraser');
+      };
+
+      window.setBrushSize = function(s, el) {
+        brushSize = s;
+        document.querySelectorAll('.size-dot').forEach(d => d.classList.remove('sel'));
+        if (el) el.classList.add('sel');
+      };
+
+      window.setColor = function(c) {
+        color = c;
+        document.getElementById('current-swatch').style.background = c;
+      };
+
+      window.clearDrawing = function() { dctx.clearRect(0, 0, dc.width, dc.height); };
+
+      window.openPaint = function() {
+        document.getElementById('paint-toolbar').classList.add('active');
+        document.getElementById('paint-canvas-window').classList.add('active');
+      };
+
+      window.closePaint = function() {
+        document.getElementById('paint-toolbar').classList.remove('active');
+        document.getElementById('paint-canvas-window').classList.remove('active');
+        painting = false;
+      };
+
+      function getPos(e) {
+        if (e.touches) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        return { x: e.clientX, y: e.clientY };
+      }
+
+      function drawLine(x0, y0, x1, y1) {
+        dctx.beginPath();
+        dctx.moveTo(x0, y0);
+        dctx.lineTo(x1, y1);
+        dctx.strokeStyle = tool === 'eraser' ? 'rgba(0,0,0,1)' : color;
+        dctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+        dctx.lineWidth = tool === 'eraser' ? brushSize * 3 : brushSize;
+        dctx.lineCap = 'round';
+        dctx.lineJoin = 'round';
+        dctx.stroke();
+        dctx.globalCompositeOperation = 'source-over';
+      }
+
+      function canvasPos(e) {
+        const r = dc.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - r.left, y: clientY - r.top };
+      }
+
+      dc.addEventListener('mousedown', e => {
+        painting = true;
+        const p = canvasPos(e);
+        lastX = p.x; lastY = p.y;
+        drawLine(p.x, p.y, p.x, p.y);
+      });
+      dc.addEventListener('mousemove', e => {
+        if (!painting) return;
+        const p = canvasPos(e);
+        drawLine(lastX, lastY, p.x, p.y);
+        lastX = p.x; lastY = p.y;
+      });
+      dc.addEventListener('mouseup', () => { painting = false; });
+      dc.addEventListener('mouseleave', () => { painting = false; });
+    })();
+
+    // ============ DIGITAL FAMILIAR (PIXIE) ============
+    (function() {
+      const CSIZE = 32;
+      const DSIZE = 96;
+
+      const canvas = document.getElementById('familiar-canvas');
+      canvas.width = CSIZE;
+      canvas.height = CSIZE;
+      canvas.style.width = DSIZE + 'px';
+      canvas.style.height = DSIZE + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      const speechEl = document.getElementById('familiar-speech');
+
+      // === PERSISTENCE ===
+      const visits = parseInt(localStorage.getItem('f_visits') || '0') + 1;
+      localStorage.setItem('f_visits', visits);
+      let hunger = parseFloat(localStorage.getItem('f_hunger') || '80');
+
+      // === STATE ===
+      let x = window.innerWidth * 0.4;
+      let y = window.innerHeight * 0.5;
+      let vx = 0, vy = 0;
+      let tx = x, ty = y;
+      let mood = 'happy';
+      let energy = 60;
+      let facing = 1;
+      let frame = 0;
+      let wanderCD = 0;
+      let speechTimer = 0;
+      let idleTime = 0;
+      let startledCD = 0;
+      let lastTime = 0;
+
+      // Splat shape: array of [cx, cy, radius] circles that together form the splat
+      const splatParts = [
+        [16, 17,  9],  // main body
+        [16,  4,  3],  // top arm tip
+        [16,  9,  5],  // top arm thick
+        [26,  8,  4],  // upper-right arm tip
+        [22, 12,  4],  // upper-right connection
+        [28, 17,  3],  // right arm tip
+        [24, 16,  3],  // right connection
+        [25, 24,  3],  // lower-right drip tip
+        [21, 21,  3],  // lower-right connection
+        [17, 28,  3],  // bottom drip tip
+        [16, 23,  3],  // bottom connection
+        [ 9, 26,  3],  // lower-left drip tip
+        [12, 21,  3],  // lower-left connection
+        [ 4, 18,  3],  // left arm tip
+        [ 8, 18,  3],  // left connection
+        [ 5, 10,  4],  // upper-left arm tip
+        [10, 14,  4],  // upper-left connection
+      ];
+
+      function fillCircle(cx, cy, r) {
+        for (let py = Math.ceil(cy - r); py <= Math.floor(cy + r); py++) {
+          for (let px = Math.ceil(cx - r); px <= Math.floor(cx + r); px++) {
+            if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r + 0.5) {
+              ctx.fillRect(px, py, 1, 1);
+            }
+          }
+        }
+      }
+
+      // === MOOD ===
+      function updateMood() {
+        if (mood === 'startled' || mood === 'scared' || startledCD > 0) return;
+        const h = new Date().getHours();
+        if (h >= 22 || h < 7) { mood = 'sleepy'; return; }
+        if (hunger < 20) { mood = 'sad'; return; }
+        if (energy > 80) { mood = 'excited'; return; }
+        if (idleTime > 25000) { mood = 'sleepy'; return; }
+        mood = 'happy';
+      }
+
+      // === SPEECH ===
+      const randomSpeech = {
+        happy: ['i love it here', 'hehe :)', 'this bagel is home', 'hiiii', 'just vibing'],
+        excited: ['WOOO!!', 'so much going on!!', 'wheeeee', 'aaaaa!!', 'lets gooo'],
+        sleepy: ['zzz...', '*yawn*', 'so sleepy...', '5 more mins pls', 'my eyes...'],
+        scared: ['no no no', 'eek!!', 'stay away!!', 'nope nope nope'],
+        sad: ['feed me pls', 'so hungry...', '*sad noises*', 'hello?? anyone??'],
+        startled: ['WHOA!!', 'AHH!!', 'what was that!!']
+      };
+
+      function showSpeech(text, duration) {
+        speechEl.textContent = text;
+        speechEl.style.display = 'block';
+        speechTimer = duration || 3000;
+      }
+
+      // Greeting on load
+      setTimeout(() => {
+        if (visits === 1) showSpeech("hi!! i'm Pixie :)", 4000);
+        else if (visits <= 3) showSpeech("you're back! yay", 3000);
+        else if (visits <= 8) showSpeech("oh it's you again", 3000);
+        else if (visits <= 20) showSpeech("my fav visitor", 3000);
+        else showSpeech("visit #" + visits + "... i've been waiting", 3500);
+      }, 1500);
+
+      // Occasional random speech
+      setInterval(() => {
+        if (speechTimer <= 0 && Math.random() < 0.4) {
+          const lines = randomSpeech[mood] || randomSpeech.happy;
+          showSpeech(lines[Math.floor(Math.random() * lines.length)], 2500);
+        }
+      }, 12000);
+
+      // Bagel facts
+      const bagelFacts = [
+        "did you know bagels are boiled before baking!!",
+        "bagels were first made in poland in the 1600s",
+        "the word bagel comes from the yiddish word 'beygel'",
+        "new yorkers eat more bagels per person than anyone",
+        "a bagel has the same calories as 4 slices of bread",
+        "montreal bagels are smaller and sweeter than NY ones",
+        "bagels were hand-rolled until the 1960s",
+        "in space bagels replaced regular bread (no crumbs!)",
+        "the hole in a bagel makes it cook evenly",
+        "over 1 billion bagels are sold in the US each year",
+        "bagels were once given as gifts at jewish births",
+        "the everything bagel was invented in new york, 1980s",
+        "sesame is the most popular bagel topping worldwide",
+        "a fresh bagel should be chewy, not bready",
+        "you live on a giant bagel right now. lucky."
+      ];
+      setInterval(() => {
+        if (speechTimer <= 0 && Math.random() < 0.5) {
+          showSpeech("bagel fact: " + bagelFacts[Math.floor(Math.random() * bagelFacts.length)], 5000);
+        }
+      }, 60000);
+
+      // === STARTLED by Ctrl sparkles ===
+      window.familiarStartle = function() {
+        mood = 'startled';
+        startledCD = 2500;
+        showSpeech('WHOA!!', 2500);
+        vx += (Math.random() - 0.5) * 10;
+        vy += (Math.random() - 0.5) * 10;
+        tx = 50 + Math.random() * (window.innerWidth - 100);
+        ty = 50 + Math.random() * (window.innerHeight - 100);
+        energy = Math.min(100, energy + 20);
+        setTimeout(() => { if (mood === 'startled') { mood = 'excited'; startledCD = 0; } }, 2500);
+      };
+
+      // === MOUSE + CLICK ===
+      let cursorX = 0, cursorY = 0;
+      document.addEventListener('mousemove', e => {
+        cursorX = e.clientX; cursorY = e.clientY;
+        idleTime = 0;
+        // Fear meme button
+        const meme = document.querySelector('.tarot-btn');
+        if (meme && mood !== 'startled') {
+          const r = meme.getBoundingClientRect();
+          const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+          const dist = Math.hypot(cursorX - mx, cursorY - my);
+          if (dist < 130) {
+            mood = 'scared';
+            const angle = Math.atan2(y - my, x - mx);
+            tx = Math.max(60, Math.min(window.innerWidth - 60, x + Math.cos(angle) * 220));
+            ty = Math.max(60, Math.min(window.innerHeight - 60, y + Math.sin(angle) * 220));
+          } else if (mood === 'scared') {
+            mood = 'happy';
+          }
+        }
+      });
+
+      document.addEventListener('click', e => {
+        if (e.target.closest('button') || e.target.closest('.dog-overlay')) {
+          energy = Math.min(100, energy + 12);
+          hunger = Math.min(100, hunger + 8);
+          localStorage.setItem('f_hunger', hunger.toFixed(1));
+          idleTime = 0;
+        }
+      });
+
+      // === MOVEMENT ===
+      function pickTarget() {
+        tx = 80 + Math.random() * (window.innerWidth - 160);
+        ty = 80 + Math.random() * (window.innerHeight - 160);
+      }
+
+      function avoidButtons() {
+        let fx = 0, fy = 0;
+        document.querySelectorAll('button, .camera-btn').forEach(btn => {
+          const r = btn.getBoundingClientRect();
+          const bx = r.left + r.width / 2, by = r.top + r.height / 2;
+          const dx = x - bx, dy = y - by;
+          const dist = Math.hypot(dx, dy);
+          const repel = Math.max(r.width, r.height) * 0.6 + 40;
+          if (dist < repel && dist > 0) {
+            const f = (repel - dist) / repel;
+            fx += (dx / dist) * f * 2.5;
+            fy += (dy / dist) * f * 2.5;
+          }
+        });
+        return { fx, fy };
+      }
+
+      // === DRAW ===
+      function draw() {
+        ctx.clearRect(0, 0, CSIZE, CSIZE);
+        const bobAmt = mood === 'excited' ? 1.5 : mood === 'sleepy' ? 0.2 : 0.8;
+        const bob = Math.round(Math.sin(frame * (mood === 'excited' ? 0.28 : 0.1)) * bobAmt);
+
+        const col = mood === 'sad' ? '#c8608a' : mood === 'startled' ? '#ff30a0' : '#ff69b4';
+
+        // Draw splat as overlapping pixel circles
+        ctx.fillStyle = col;
+        splatParts.forEach(([cx, cy, r]) => fillCircle(cx, cy + bob, r));
+
+        // Eyes — centered in main body around (13,15) and (19,15)
+        const ey = 14 + bob;
+        if (mood === 'sleepy') {
+          ctx.fillStyle = '#220011';
+          ctx.fillRect(11, ey + 1, 4, 1);
+          ctx.fillRect(18, ey + 1, 4, 1);
+        } else if (mood === 'scared' || mood === 'startled') {
+          ctx.fillStyle = 'white';
+          ctx.fillRect(10, ey - 1, 5, 5);
+          ctx.fillRect(18, ey - 1, 5, 5);
+          ctx.fillStyle = '#220011';
+          ctx.fillRect(11, ey, 3, 3);
+          ctx.fillRect(19, ey, 3, 3);
+        } else if (mood === 'sad') {
+          ctx.fillStyle = 'white';
+          ctx.fillRect(11, ey, 4, 4);
+          ctx.fillRect(18, ey, 4, 4);
+          ctx.fillStyle = '#220011';
+          ctx.fillRect(12, ey + 1, 2, 2);
+          ctx.fillRect(19, ey + 1, 2, 2);
+        } else {
+          ctx.fillStyle = 'white';
+          ctx.fillRect(11, ey, 4, 4);
+          ctx.fillRect(18, ey, 4, 4);
+          ctx.fillStyle = '#220011';
+          ctx.fillRect(12, ey, 2, 2);
+          ctx.fillRect(19, ey, 2, 2);
+          ctx.fillStyle = 'white';
+          ctx.fillRect(12, ey, 1, 1);
+          ctx.fillRect(19, ey, 1, 1);
+        }
+
+        // Mouth
+        const my = 20 + bob;
+        ctx.fillStyle = '#220011';
+        if (mood === 'happy') {
+          ctx.fillRect(12, my, 1, 1); ctx.fillRect(13, my + 1, 5, 1); ctx.fillRect(18, my, 1, 1);
+        } else if (mood === 'excited') {
+          ctx.fillRect(11, my, 9, 1);
+          ctx.fillRect(11, my + 1, 1, 3); ctx.fillRect(19, my + 1, 1, 3);
+          ctx.fillRect(11, my + 4, 9, 1);
+          ctx.fillStyle = '#c93f86'; ctx.fillRect(12, my + 1, 7, 3);
+        } else if (mood === 'sad') {
+          ctx.fillRect(12, my + 2, 1, 1); ctx.fillRect(13, my + 1, 5, 1); ctx.fillRect(18, my + 2, 1, 1);
+        } else if (mood === 'sleepy') {
+          ctx.fillRect(12, my + 1, 7, 1);
+        } else if (mood === 'scared') {
+          ctx.fillRect(12, my, 1, 1); ctx.fillRect(13, my + 1, 1, 1); ctx.fillRect(14, my, 3, 1);
+          ctx.fillRect(17, my + 1, 1, 1); ctx.fillRect(18, my, 1, 1);
+        } else if (mood === 'startled') {
+          ctx.fillRect(13, my, 5, 1); ctx.fillRect(13, my + 3, 5, 1);
+          ctx.fillRect(13, my, 1, 4); ctx.fillRect(17, my, 1, 4);
+        }
+
+        // Zzz if sleepy
+        if (mood === 'sleepy') {
+          const zp = Math.floor(frame / 50) % 3;
+          ctx.fillStyle = '#cc88ff';
+          ctx.font = '4px monospace';
+          ctx.globalAlpha = 0.9; ctx.fillText('z', 23 + zp, 7 - zp * 2);
+          if (zp > 0) { ctx.globalAlpha = 0.5; ctx.fillText('z', 25 + zp, 4 - zp * 2); }
+          ctx.globalAlpha = 1;
+        }
+
+        // Hungry flash
+        if (hunger < 25 && frame % 40 < 20) {
+          ctx.fillStyle = '#ff3300';
+          ctx.fillRect(28, 1, 2, 2);
+        }
+      }
+
+      // === MAIN LOOP ===
+      function loop(ts) {
+        const dt = Math.min(ts - lastTime, 50);
+        lastTime = ts;
+        frame++;
+
+        // Timers
+        idleTime += dt;
+        if (speechTimer > 0) { speechTimer -= dt; if (speechTimer <= 0) speechEl.style.display = 'none'; }
+        if (startledCD > 0) startledCD -= dt;
+
+        // Decay
+        if (frame % 360 === 0) {
+          energy = Math.max(0, energy - 1);
+          hunger = Math.max(0, hunger - 0.4);
+          localStorage.setItem('f_hunger', hunger.toFixed(1));
+        }
+
+        updateMood();
+
+        // Wander
+        wanderCD -= dt;
+        if (wanderCD <= 0) {
+          pickTarget();
+          wanderCD = (mood === 'excited' ? 1200 : mood === 'sleepy' ? 5000 : 2800) + Math.random() * 1500;
+        }
+
+        // Speed
+        const spd = mood === 'excited' ? 0.12 : mood === 'sleepy' ? 0.015 : mood === 'scared' ? 0.18 : 0.055;
+
+        vx += (tx - x) * spd * 0.06;
+        vy += (ty - y) * spd * 0.06;
+
+        const av = avoidButtons();
+        vx += av.fx * 0.4;
+        vy += av.fy * 0.4;
+
+        const friction = mood === 'excited' ? 0.87 : 0.83;
+        vx *= friction; vy *= friction;
+
+        x += vx; y += vy;
+        x = Math.max(50, Math.min(window.innerWidth - 50, x));
+        y = Math.max(50, Math.min(window.innerHeight - 50, y));
+
+        if (Math.abs(vx) > 0.3) facing = vx > 0 ? 1 : -1;
+
+        // Position canvas
+        canvas.style.left = Math.round(x - DSIZE / 2) + 'px';
+        canvas.style.top = Math.round(y - DSIZE / 2) + 'px';
+
+        // Position speech
+        if (speechEl.style.display !== 'none') {
+          const sx = x + DSIZE / 2 + 8;
+          const sy = y - 16;
+          speechEl.style.left = Math.min(sx, window.innerWidth - 175) + 'px';
+          speechEl.style.top = Math.max(10, sy) + 'px';
+        }
+
+        // Flip canvas for direction
+        if (facing === -1) {
+          ctx.save(); ctx.scale(-1, 1); ctx.translate(-CSIZE, 0);
+          draw();
+          ctx.restore();
+        } else {
+          draw();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+
+</body>
+</html>
